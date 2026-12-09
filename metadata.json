@@ -1,0 +1,6 @@
+{
+  "name": "Define Property",
+  "description": "Mumbai real estate advisory and lead generation platform featuring RERA-verified luxury residences across Worli, Bandra, Dadar, Powai, South Mumbai, and Thane, with an integrated SEO management system.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

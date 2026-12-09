@@ -1,0 +1,28 @@
+[
+  {
+    "id": "lead-seed-1",
+    "fullName": "Rohan Deshmukh",
+    "phone": "+91 98204 51920",
+    "email": "rohan.deshmukh@example.com",
+    "preferredLocation": "Dadar West",
+    "configuration": "3 BHK",
+    "budget": "₹4 Cr – ₹7 Cr",
+    "message": "Looking for a high-floor 3 BHK near Shivaji Park with possession before 2027.",
+    "sourcePage": "/property-in-dadar-mumbai",
+    "status": "site_visit",
+    "createdAt": "2026-12-07T09:15:00.000Z"
+  },
+  {
+    "id": "lead-seed-2",
+    "fullName": "Meera & Siddharth Kapoor",
+    "phone": "+91 98192 77341",
+    "email": "meera.kapoor@example.com",
+    "preferredLocation": "Worli Sea Face",
+    "configuration": "4 BHK Sea-Facing",
+    "budget": "₹10 Cr – ₹18 Cr",
+    "message": "Interested in Aurelia Seaface Residences floor plans and direct developer cost sheet.",
+    "sourcePage": "/luxury-flats-in-worli-mumbai",
+    "status": "new",
+    "createdAt": "2026-12-08T06:40:00.000Z"
+  }
+]
