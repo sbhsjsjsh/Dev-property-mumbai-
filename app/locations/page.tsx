@@ -1,9 +1,10 @@
 import Link from 'next/link';
-import { ArrowUpRight } from 'lucide-react';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
-import PropertyImage from '@/components/PropertyImage';
 import LeadCaptureForm from '@/components/LeadCaptureForm';
+import LocationsDirectoryClient, {
+  type LocationDirectoryItem,
+} from '@/components/LocationsDirectoryClient';
 import JsonLd from '@/components/JsonLd';
 import { buildPageMetadata } from '@/lib/seo-metadata';
 import { getCanonicalUrl, getLiveSeoPages, getSeoPageBySlug } from '@/lib/seo-store';
@@ -14,9 +15,31 @@ export async function generateMetadata() {
   return buildPageMetadata('/locations', 'Best Residential Locations in Mumbai');
 }
 
+function classifyGuide(id: string): LocationDirectoryItem['category'] {
+  const match = /^page-nav-(\d+)$/.exec(id);
+  if (!match) return 'corridors';
+  const num = Number(match[1]);
+  if (num <= 40) return 'corridors';
+  if (num <= 70) return 'segments';
+  return 'advisory';
+}
+
 export default function LocationsPage() {
   const page = getSeoPageBySlug('/locations');
   const locationPages = getLiveSeoPages().filter((p) => p.pageType === 'location');
+
+  const directoryItems: LocationDirectoryItem[] = locationPages.map((loc) => ({
+    id: loc.id,
+    slug: loc.slug,
+    primaryKeyword: loc.primaryKeyword,
+    locationArea: loc.locationArea || 'Mumbai, Maharashtra',
+    priceRange: loc.priceRange || 'On Request',
+    avgRateSqFt: loc.avgRateSqFt || 'Verified Rates',
+    intro: loc.intro,
+    heroImage: loc.heroImage,
+    heroImageAlt: loc.heroImageAlt,
+    category: classifyGuide(loc.id),
+  }));
 
   const breadcrumbSchema = {
     '@context': 'https://schema.org',
@@ -54,52 +77,7 @@ export default function LocationsPage() {
 
         <section className="py-12 sm:py-16 border-b border-slate-200">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {locationPages.map((loc) => (
-                <article
-                  key={loc.id}
-                  className="flex flex-col bg-white border border-slate-200 rounded-lg overflow-hidden"
-                >
-                  <div className="relative aspect-[4/3] w-full bg-slate-100">
-                    <PropertyImage
-                      src={loc.heroImage}
-                      alt={loc.heroImageAlt}
-                      fill
-                      sizes="(max-width: 768px) 100vw, 33vw"
-                      className="object-cover"
-                      fallbackTitle={loc.primaryKeyword}
-                    />
-                  </div>
-                  <div className="p-6 flex flex-col flex-1 justify-between space-y-4">
-                    <div className="space-y-2">
-                      <p className="text-xs text-slate-500">
-                        {loc.locationArea || 'Mumbai'} ·{' '}
-                        <span className="font-mono tabular-nums">{loc.priceRange || 'On Request'}</span>
-                      </p>
-                      <h2 className="font-display text-2xl font-semibold text-slate-950">
-                        {loc.primaryKeyword}
-                      </h2>
-                      <p className="text-sm text-slate-600 leading-relaxed line-clamp-3">
-                        {loc.intro}
-                      </p>
-                    </div>
-
-                    <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
-                      <span className="font-mono text-xs text-slate-500 tabular-nums">
-                        {loc.avgRateSqFt || 'Verified Rates'}
-                      </span>
-                      <Link
-                        href={loc.slug}
-                        className="inline-flex items-center gap-1 text-sm font-semibold text-[#0F2942] hover:underline"
-                      >
-                        <span>Explore Guide</span>
-                        <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
-                      </Link>
-                    </div>
-                  </div>
-                </article>
-              ))}
-            </div>
+            <LocationsDirectoryClient items={directoryItems} />
           </div>
         </section>
 

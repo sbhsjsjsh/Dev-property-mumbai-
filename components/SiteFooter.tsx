@@ -3,7 +3,8 @@ import { getSiteSettings, getLiveSeoPages } from '@/lib/seo-store';
 
 export default function SiteFooter() {
   const settings = getSiteSettings();
-  const locationPages = getLiveSeoPages().filter((p) => p.pageType === 'location');
+  const allLocationPages = getLiveSeoPages().filter((p) => p.pageType === 'location');
+  const flagshipLocationPages = allLocationPages.slice(0, 6);
 
   return (
     <footer className="bg-slate-950 text-slate-300 border-t border-slate-800">
@@ -23,7 +24,7 @@ export default function SiteFooter() {
           <div className="md:col-span-4">
             <h3 className="text-sm font-semibold text-white mb-4">Mumbai Micro-Markets</h3>
             <ul className="space-y-2.5 text-sm">
-              {locationPages.map((page) => (
+              {flagshipLocationPages.map((page) => (
                 <li key={page.id}>
                   <Link
                     href={page.slug}
@@ -33,6 +34,14 @@ export default function SiteFooter() {
                   </Link>
                 </li>
               ))}
+              <li className="pt-1">
+                <Link
+                  href="/locations"
+                  className="text-white font-medium hover:underline"
+                >
+                  Browse All {allLocationPages.length} Mumbai Guides
+                </Link>
+              </li>
             </ul>
           </div>
 

@@ -26,6 +26,7 @@ const ibmMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(getResolvedSiteUrl()),
   title: 'Real Estate in Mumbai | Dev Property',
   description:
     'Explore RERA-verified real estate in Mumbai with Dev Property. Direct developer pricing, private site visits, and advisory across Worli, Bandra, Dadar, and Powai.',

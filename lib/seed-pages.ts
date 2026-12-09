@@ -1,10 +1,11 @@
 import type { SeoPage, BuyerLead, SiteSettings } from './types';
+import { NAVIGATIONAL_SEO_PAGES } from './navigational-pages';
 
 const TODAY = '2026-12-08';
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   businessName: 'Dev Property',
-  domain: '',
+  domain: 'https://dev-property-mumbai.vercel.app',
   contactPhone: '+91 22 4892 7100',
   contactEmail: 'advisory@devproperty.in',
   officeAddress: 'Level 14, One BKC Tower C, Bandra Kurla Complex, Mumbai 400051',
@@ -710,6 +711,7 @@ export const SEED_SEO_PAGES: SeoPage[] = [
     lastmod: TODAY,
     createdAt: TODAY,
   },
+  ...NAVIGATIONAL_SEO_PAGES,
 ];
 
 export const SEED_LEADS: BuyerLead[] = [

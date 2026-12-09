@@ -360,23 +360,33 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Dynamic Live Keyword Location Pages Synced from Admin */}
+            {/* Curated Dev Property Mumbai Navigational Guides Preview */}
             {liveLocationPages.length > MUMBAI_LOCATIONS_SUMMARY.length && (
-              <div className="mt-8 pt-6 border-t border-slate-200">
-                <h3 className="text-sm font-semibold text-slate-900 mb-3">
-                  Additional Published Mumbai Property Guides
-                </h3>
-                <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+              <div className="mt-8 pt-6 border-t border-slate-200 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-slate-900">
+                    Popular Dev Property Mumbai Guides ({liveLocationPages.length} Live Pages)
+                  </h3>
+                  <Link
+                    href="/locations"
+                    className="text-xs font-semibold text-[#0F2942] hover:underline inline-flex items-center gap-1 whitespace-nowrap"
+                  >
+                    <span>Explore all {liveLocationPages.length} Mumbai guides</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  </Link>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-2.5 text-sm">
                   {liveLocationPages
                     .filter((p) => !MUMBAI_LOCATIONS_SUMMARY.some((m) => m.slug === p.slug))
+                    .slice(0, 8)
                     .map((extra) => (
                       <Link
                         key={extra.id}
                         href={extra.slug}
-                        className="text-[#0F2942] font-medium hover:underline inline-flex items-center gap-1"
+                        className="text-[#0F2942] font-medium hover:underline inline-flex items-center gap-1 truncate"
                       >
-                        <span>{extra.primaryKeyword}</span>
-                        <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span className="truncate">{extra.primaryKeyword}</span>
+                        <ArrowUpRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                       </Link>
                     ))}
                 </div>

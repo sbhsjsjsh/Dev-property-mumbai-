@@ -3,10 +3,14 @@ import path from 'path';
 import type { SeoPage, BuyerLead, SiteSettings } from './types';
 import { SEED_SEO_PAGES, SEED_LEADS, DEFAULT_SITE_SETTINGS } from './seed-pages';
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
-const PAGES_FILE = path.join(DATA_DIR, 'seo-pages.json');
-const LEADS_FILE = path.join(DATA_DIR, 'leads.json');
-const SETTINGS_FILE = path.join(DATA_DIR, 'site-settings.json');
+const PRIMARY_DATA_DIR = path.resolve(process.cwd(), 'data');
+const FALLBACK_DATA_DIR = path.resolve('/tmp', 'dev-property-data');
+
+const PAGES_FILENAME = 'seo-pages.json';
+const LEADS_FILENAME = 'leads.json';
+const SETTINGS_FILENAME = 'site-settings.json';
+
+const memoryStore = new Map<string, unknown>();
 
 const RESERVED_SLUGS = new Set([
   '/admin',
@@ -17,29 +21,69 @@ const RESERVED_SLUGS = new Set([
   '/favicon.ico',
 ]);
 
-function ensureDataDir(): void {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-  }
-}
+function readJsonFile<T>(filename: string, fallback: T): T {
+  const primaryPath = path.join(PRIMARY_DATA_DIR, filename);
+  const fallbackPath = path.join(FALLBACK_DATA_DIR, filename);
 
-function readJsonFile<T>(filePath: string, fallback: T): T {
-  try {
-    ensureDataDir();
-    if (!fs.existsSync(filePath)) {
-      fs.writeFileSync(filePath, JSON.stringify(fallback, null, 2), 'utf8');
-      return fallback;
+  // Prefer fallback /tmp file if runtime writes occurred on a read-only filesystem (e.g. Vercel)
+  for (const candidate of [fallbackPath, primaryPath]) {
+    try {
+      if (fs.existsSync(candidate)) {
+        const raw = fs.readFileSync(candidate, 'utf8');
+        const parsed = JSON.parse(raw) as T;
+        memoryStore.set(filename, parsed);
+        return parsed;
+      }
+    } catch {
+      // Try next source
     }
-    const raw = fs.readFileSync(filePath, 'utf8');
-    return JSON.parse(raw) as T;
-  } catch {
-    return fallback;
   }
+
+  if (memoryStore.has(filename)) {
+    return memoryStore.get(filename) as T;
+  }
+
+  // Attempt initial seed write to primary directory when writable
+  try {
+    if (!fs.existsSync(PRIMARY_DATA_DIR)) {
+      fs.mkdirSync(PRIMARY_DATA_DIR, { recursive: true });
+    }
+    fs.writeFileSync(primaryPath, JSON.stringify(fallback, null, 2), 'utf8');
+  } catch {
+    // Ignore on read-only filesystem
+  }
+
+  memoryStore.set(filename, fallback);
+  return fallback;
 }
 
-function writeJsonFile<T>(filePath: string, data: T): void {
-  ensureDataDir();
-  fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf8');
+function writeJsonFile<T>(filename: string, data: T): void {
+  memoryStore.set(filename, data);
+  const serialized = JSON.stringify(data, null, 2);
+
+  try {
+    if (!fs.existsSync(PRIMARY_DATA_DIR)) {
+      fs.mkdirSync(PRIMARY_DATA_DIR, { recursive: true });
+    }
+    fs.writeFileSync(path.join(PRIMARY_DATA_DIR, filename), serialized, 'utf8');
+    // Remove stale /tmp copy if primary write succeeded
+    const fallbackPath = path.join(FALLBACK_DATA_DIR, filename);
+    if (fs.existsSync(fallbackPath)) {
+      fs.unlinkSync(fallbackPath);
+    }
+    return;
+  } catch {
+    // Fall back to /tmp on read-only serverless filesystems
+  }
+
+  try {
+    if (!fs.existsSync(FALLBACK_DATA_DIR)) {
+      fs.mkdirSync(FALLBACK_DATA_DIR, { recursive: true });
+    }
+    fs.writeFileSync(path.join(FALLBACK_DATA_DIR, filename), serialized, 'utf8');
+  } catch {
+    // Kept in memoryStore as final safeguard
+  }
 }
 
 export function normalizeSlug(input: string): string {
@@ -71,7 +115,7 @@ export function getTodayIsoDate(): string {
 
 // --- Settings ---
 export function getSiteSettings(): SiteSettings {
-  return readJsonFile<SiteSettings>(SETTINGS_FILE, DEFAULT_SITE_SETTINGS);
+  return readJsonFile<SiteSettings>(SETTINGS_FILENAME, DEFAULT_SITE_SETTINGS);
 }
 
 export function updateSiteSettings(partial: Partial<SiteSettings>): SiteSettings {
@@ -81,7 +125,7 @@ export function updateSiteSettings(partial: Partial<SiteSettings>): SiteSettings
     ...partial,
     updatedAt: getTodayIsoDate(),
   };
-  writeJsonFile(SETTINGS_FILE, updated);
+  writeJsonFile(SETTINGS_FILENAME, updated);
   return updated;
 }
 
@@ -96,7 +140,7 @@ export function getResolvedSiteUrl(): string {
       }
     }
   }
-  return 'http://localhost:3000';
+  return 'https://dev-property-mumbai.vercel.app';
 }
 
 export function getCanonicalUrl(slug: string): string {
@@ -107,7 +151,7 @@ export function getCanonicalUrl(slug: string): string {
 
 // --- SEO Pages ---
 export function getAllSeoPages(): SeoPage[] {
-  return readJsonFile<SeoPage[]>(PAGES_FILE, SEED_SEO_PAGES);
+  return readJsonFile<SeoPage[]>(PAGES_FILENAME, SEED_SEO_PAGES);
 }
 
 export function getLiveSeoPages(): SeoPage[] {
@@ -151,7 +195,7 @@ export function createSeoPage(pageData: Omit<SeoPage, 'id' | 'createdAt' | 'last
   };
 
   pages.push(newPage);
-  writeJsonFile(PAGES_FILE, pages);
+  writeJsonFile(PAGES_FILENAME, pages);
   return newPage;
 }
 
@@ -194,7 +238,7 @@ export function updateSeoPage(id: string, patch: Partial<SeoPage>): SeoPage {
   };
 
   pages[idx] = updated;
-  writeJsonFile(PAGES_FILE, pages);
+  writeJsonFile(PAGES_FILENAME, pages);
   return updated;
 }
 
@@ -208,7 +252,7 @@ export function deleteSeoPage(id: string): void {
     throw new Error('Core system routes cannot be deleted. You may set them to noindex instead.');
   }
   const filtered = pages.filter((p) => p.id !== id);
-  writeJsonFile(PAGES_FILE, filtered);
+  writeJsonFile(PAGES_FILENAME, filtered);
 }
 
 export function getSeoStats() {
@@ -234,7 +278,7 @@ export function getSeoStats() {
 
 // --- Buyer Leads ---
 export function getAllLeads(): BuyerLead[] {
-  return readJsonFile<BuyerLead[]>(LEADS_FILE, SEED_LEADS);
+  return readJsonFile<BuyerLead[]>(LEADS_FILENAME, SEED_LEADS);
 }
 
 export function createBuyerLead(
@@ -248,7 +292,7 @@ export function createBuyerLead(
     createdAt: new Date().toISOString(),
   };
   leads.unshift(lead);
-  writeJsonFile(LEADS_FILE, leads);
+  writeJsonFile(LEADS_FILENAME, leads);
   return lead;
 }
 
@@ -259,6 +303,6 @@ export function updateLeadStatus(id: string, status: BuyerLead['status']): Buyer
     throw new Error('Lead not found.');
   }
   leads[idx] = { ...leads[idx], status };
-  writeJsonFile(LEADS_FILE, leads);
+  writeJsonFile(LEADS_FILENAME, leads);
   return leads[idx];
 }
